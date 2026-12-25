@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import AmountComposer from './components/AmountComposer.jsx';
 import RequestModal from './components/RequestModal.jsx';
 import TransactionDetailsModal from './components/TransactionDetailsModal.jsx';
 import { contacts, formatBif as bif } from './data.js';
@@ -33,10 +34,6 @@ function Sidebar() {
   </aside>;
 }
 
-function ActionButton({ icon, children, primary, onClick }) {
-  return <button className={`action-button${primary ? ' send-action' : ''}`} onClick={onClick}><span className="action-icon">{icon}</span><span>{children}</span></button>;
-}
-
 function Activity({ items, onSelect }) {
   const [showAll, setShowAll] = useState(false);
   const visibleItems = showAll ? items : items.slice(0, 4);
@@ -51,7 +48,7 @@ function Activity({ items, onSelect }) {
   </section>;
 }
 
-function SendModal({ open, onClose, balance, onSend, initialRecipient }) {
+function SendModal({ open, onClose, balance, onSend, initialAmount, initialRecipient }) {
   const [step, setStep] = useState('recipient');
   const [recipient, setRecipient] = useState(null);
   const [phone, setPhone] = useState('');
@@ -61,19 +58,19 @@ function SendModal({ open, onClose, balance, onSend, initialRecipient }) {
   const amountNumber = Math.max(0, Math.floor(Number(amount) || 0));
 
   useEffect(() => {
-    if (open && initialRecipient) {
-      setRecipient(initialRecipient);
-      setPhone(initialRecipient.phone);
-      setStep('amount');
-    }
-  }, [open, initialRecipient]);
+    if (!open) return;
+    setAmount(initialAmount ? String(initialAmount) : '');
+    setRecipient(initialRecipient || null);
+    setPhone(initialRecipient?.phone || '');
+    setStep(initialRecipient ? (initialAmount ? 'review' : 'amount') : 'recipient');
+  }, [open, initialAmount, initialRecipient]);
 
   if (!open) return null;
 
   const selectRecipient = person => {
     setRecipient(person);
     setPhone(person.phone);
-    setStep('amount');
+    setStep(initialAmount ? 'review' : 'amount');
   };
 
   const acceptPhone = () => {
@@ -81,7 +78,7 @@ function SendModal({ open, onClose, balance, onSend, initialRecipient }) {
     const localDigits = digits.startsWith('257') ? digits.slice(3) : digits;
     if (localDigits.length !== 8) return;
     setRecipient({ name: 'New recipient', phone: `+257 ${localDigits.slice(0, 2)} ${localDigits.slice(2, 4)} ${localDigits.slice(4, 6)} ${localDigits.slice(6)}` });
-    setStep('amount');
+    setStep(initialAmount ? 'review' : 'amount');
   };
 
   const submit = () => {
@@ -109,21 +106,21 @@ function SendModal({ open, onClose, balance, onSend, initialRecipient }) {
       <button className="modal-close" aria-label="Close send money" onClick={close}>×</button>
       {step !== 'success' && <div className="modal-progress">{[0, 1, 2].map(index => <span key={index} className={`progress-step${index === currentStep ? ' current' : ''}${index < currentStep ? ' complete' : ''}`} />)}</div>}
       {step === 'recipient' && <div className="modal-view active">
-        <span className="eyebrow">SEND MONEY · STEP 1 OF 3</span><h2 id="modal-title">Who are you<br />sending to?</h2><p className="modal-subtitle">Choose someone you know or enter their number.</p>
+        <span className="eyebrow">PAY · CHOOSE PERSON</span><h2 id="modal-title">Who are you<br />paying?</h2><p className="modal-subtitle">Choose someone you know or enter their number.</p>
         <label className="field-label" htmlFor="recipient-phone">Recipient phone number</label><div className="input-wrap"><span className="input-icon">⌕</span><input id="recipient-phone" type="tel" inputMode="tel" placeholder="+257 79 00 00 00" autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} /><span className="input-country">BI</span></div>
         <div className="suggestions">{contacts.slice(0, 2).map(person => <button className="suggestion" key={person.phone} onClick={() => selectRecipient(person)}><span className={`person-avatar small ${person.color}`}>{person.name[0]}</span><span><strong>{person.name}</strong><small>{person.phone}</small></span><span className="suggestion-arrow">↗</span></button>)}</div>
         <button className="primary-button" onClick={acceptPhone} disabled={!validPhone}>Continue <span>→</span></button><div className="modal-safe">⌑ &nbsp;Your transfers are protected with a secure PIN.</div>
       </div>}
       {step === 'amount' && <div className="modal-view active">
-        <span className="eyebrow">SEND MONEY · STEP 2 OF 3</span><h2>How much<br />do you want to send?</h2>
+        <span className="eyebrow">PAY · AMOUNT</span><h2>How much<br />do you want to send?</h2>
         <div className="selected-recipient"><span className={`person-avatar selected-avatar ${recipient?.color || ''}`}>{recipient?.name?.[0] || '?'}</span><span><strong>{recipient?.name}</strong><small>{recipient?.phone}</small></span><button onClick={() => setStep('recipient')}>Change</button></div>
         <label className="field-label" htmlFor="send-amount">Amount</label><div className="amount-input"><input id="send-amount" inputMode="numeric" type="number" min="1" placeholder="0" value={amount} onChange={event => setAmount(event.target.value)} /><span>BIF</span></div>
         <div className="fee-row"><span>Demo transfer fee</span><strong>{bif(fee)}</strong></div><div className="fee-row total-row"><span>Total you pay</span><strong>{bif(amountNumber + fee)}</strong></div>
         <button className="primary-button" onClick={() => setStep('review')} disabled={amountNumber < 1 || amountNumber + fee > balance}>{amountNumber + fee > balance ? 'Not enough balance' : <>Review transfer <span>→</span></>}</button><div className="modal-safe">Demo fee only. Real fees depend on the payment partner.</div>
       </div>}
       {step === 'review' && <div className="modal-view active">
-        <span className="eyebrow">SEND MONEY · STEP 3 OF 3</span><h2>Check everything<br />looks right.</h2>
-        <div className="review-recipient"><span className={`person-avatar selected-avatar ${recipient?.color || ''}`}>{recipient?.name?.[0] || '?'}</span><span><small>You’re sending to</small><strong>{recipient?.name}</strong><small>{recipient?.phone}</small></span></div>
+        <span className="eyebrow">PAY · REVIEW</span><h2>Check everything<br />looks right.</h2>
+        <div className="review-recipient"><span className={`person-avatar selected-avatar ${recipient?.color || ''}`}>{recipient?.name?.[0] || '?'}</span><span><small>You’re sending to</small><strong>{recipient?.name}</strong><small>{recipient?.phone}</small></span><button className="change-recipient" onClick={() => setStep('recipient')}>Change</button></div>
         <div className="review-box"><div><span>Amount</span><strong>{bif(amountNumber)}</strong></div><div><span>Demo transfer fee</span><strong>{bif(fee)}</strong></div><div className="review-total"><span>Total</span><strong>{bif(amountNumber + fee)}</strong></div></div>
         <div className="confirm-hint"><span>ⓘ</span><p>Transfers can’t be cancelled once completed. Please make sure the recipient is correct.</p></div>
         <button className="primary-button" onClick={submit}>Confirm and send <span>↗</span></button><button className="back-button" onClick={() => setStep('amount')}>← &nbsp;Go back</button>
@@ -139,8 +136,10 @@ function SendModal({ open, onClose, balance, onSend, initialRecipient }) {
 export default function App() {
   const [balance, setBalance] = useState(248500);
   const [balanceHidden, setBalanceHidden] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
+  const [flowAmount, setFlowAmount] = useState(0);
   const [quickRecipient, setQuickRecipient] = useState(null);
   const [activity, setActivity] = useState(initialActivity);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
@@ -164,32 +163,44 @@ export default function App() {
     setActivity(current => [{ reference, kind: 'request', name: recipient.name, initials: recipient.name[0], color: recipient.color || 'friend-avatar', date: 'Just now', status: 'Request created', amount, fee: 0, note, detail: note || 'Money requested' }, ...current]);
   };
 
-  const quickAction = action => {
-    const messages = { scan: 'QR payments are coming soon.', add: 'Add money will be set up with a payment partner.' };
-    notify(messages[action]);
+  const openComposer = (recipient = null) => {
+    setQuickRecipient(recipient);
+    setComposerOpen(true);
+  };
+
+  const continueFromComposer = (mode, amount) => {
+    setFlowAmount(amount);
+    setComposerOpen(false);
+    if (mode === 'pay') {
+      setRequestOpen(false);
+      setSendOpen(true);
+    } else {
+      setSendOpen(false);
+      setRequestOpen(true);
+    }
   };
 
   return <div className="app-shell">
     <Sidebar />
     <main className="main-content" id="home">
-      <header className="topbar"><Brand mobile /><div className="greeting"><span className="eyebrow">{today}</span><h1>Good morning, Aline <span className="wave">✳</span></h1></div><div className="top-actions"><button className="icon-button notification" aria-label="Notifications" onClick={() => notify('You’re all caught up.')}>♧<i /></button><button className="avatar avatar-you top-avatar" aria-label="Your profile">A</button></div></header>
+      <header className="topbar"><Brand mobile /><div className="greeting"><span className="eyebrow">{today}</span><h1>Good morning, Aline <span className="wave">✳</span></h1></div><div className="top-actions"><button className="desktop-pay-trigger" onClick={() => openComposer()}>Pay or request <span>↗</span></button><button className="icon-button notification" aria-label="Notifications" onClick={() => notify('You’re all caught up.')}>♧<i /></button><button className="avatar avatar-you top-avatar" aria-label="Your profile">A</button></div></header>
       <div className="dashboard-grid">
         <section className="primary-column">
-          <section className="balance-card" aria-label="Account balance"><div className="balance-top"><div><span className="card-label">YOUR TOTAL BALANCE</span><button className="eye-button" onClick={() => setBalanceHidden(hidden => !hidden)} aria-label={balanceHidden ? 'Show balance' : 'Hide balance'}>◉</button></div><span className="balance-menu">···</span></div><div className="balance-amount"><span>{balanceHidden ? '••••••' : new Intl.NumberFormat('en-US').format(balance)}</span><span className="currency">BIF</span></div><div className="balance-foot"><span className="balance-note"><span className="live-dot" /> Available to use</span><span className="card-change">↗ &nbsp;Your money, your move</span></div><div className="card-decoration deco-one" /><div className="card-decoration deco-two" /></section>
-          <section className="quick-actions" aria-label="Quick actions"><ActionButton icon="↗" primary onClick={() => setSendOpen(true)}>Send</ActionButton><ActionButton icon="↓" onClick={() => setRequestOpen(true)}>Request</ActionButton><ActionButton icon="▦" onClick={() => quickAction('scan')}>Scan QR</ActionButton><ActionButton icon="＋" onClick={() => quickAction('add')}>Add money</ActionButton></section>
+          <section className="balance-card" aria-label="Account balance"><div className="balance-top"><div><span className="card-label">YOUR TOTAL BALANCE</span><button className="eye-button" onClick={() => setBalanceHidden(hidden => !hidden)} aria-label={balanceHidden ? 'Show balance' : 'Hide balance'}>◉</button></div><span className="balance-menu">···</span></div><div className="balance-amount"><span>{balanceHidden ? '••••••' : new Intl.NumberFormat('en-US').format(balance)}</span><span className="currency">BIF</span></div><div className="balance-foot"><span className="balance-note"><span className="live-dot" /> Available to use</span><button className="card-change add-money-link" onClick={() => notify('Add money will be set up with a payment partner.')}>＋ &nbsp;Add money</button></div><div className="card-decoration deco-one" /><div className="card-decoration deco-two" /></section>
           <Activity items={activity} onSelect={setSelectedTransaction} />
         </section>
         <aside className="right-column">
-          <section className="people-card"><div className="section-heading compact"><div><span className="eyebrow">YOUR PEOPLE</span><h2>Send again</h2></div><button className="round-add" aria-label="Add a contact" onClick={() => { setQuickRecipient(null); setSendOpen(true); }}>＋</button></div><div className="people-row">{contacts.map(person => <button className="person" key={person.phone} onClick={() => { setQuickRecipient(person); setSendOpen(true); }}><span className={`person-avatar ${person.color}`}>{person.name[0]}</span><span>{person.short}</span></button>)}</div></section>
+          <section className="people-card"><div className="section-heading compact"><div><span className="eyebrow">YOUR PEOPLE</span><h2>Send again</h2></div><button className="round-add" aria-label="Pay or request from a contact" onClick={() => openComposer()}>＋</button></div><div className="people-row">{contacts.map(person => <button className="person" key={person.phone} onClick={() => openComposer(person)}><span className={`person-avatar ${person.color}`}>{person.name[0]}</span><span>{person.short}</span></button>)}</div></section>
           <section className="tip-card"><div className="tip-top"><span className="tip-spark">✳</span><span>GOOD TO KNOW</span></div><h3>Always check<br />who you’re paying.</h3><p>We’ll show the recipient’s name before you confirm a transfer.</p><button className="tip-link" onClick={() => notify('Always review the recipient and amount before confirming.')}>Got it <span>↗</span></button><div className="tip-shape" /></section>
           <section className="upcoming-card"><div className="section-heading compact"><div><span className="eyebrow">COMING UP</span><h2>Stay on top of it</h2></div><span className="calendar-icon">▦</span></div><div className="upcoming-item"><span className="upcoming-symbol">⌂</span><div><strong>Rent reminder</strong><span>Set a reminder for next month</span></div><button className="mini-arrow" onClick={() => notify('Reminders are coming soon.')} aria-label="Set rent reminder">↗</button></div></section>
           <div className="prototype-note"><span className="prototype-dot" /> Prototype · payments are simulated</div>
         </aside>
       </div>
     </main>
-    <nav className="mobile-nav" aria-label="Mobile navigation"><a className="mobile-nav-item selected" href="#home"><span>⌂</span>Home</a><a className="mobile-nav-item" href="#activity"><span>↔</span>Activity</a><button className="mobile-send" onClick={() => setSendOpen(true)} aria-label="Send money">↗</button><a className="mobile-nav-item" href="#cards"><span>▤</span>Cards</a><a className="mobile-nav-item" href="#profile"><span>◉</span>Profile</a></nav>
-    <SendModal open={sendOpen} onClose={() => { setSendOpen(false); setQuickRecipient(null); }} balance={balance} onSend={send} initialRecipient={quickRecipient} />
-    <RequestModal open={requestOpen} onClose={() => setRequestOpen(false)} onCreateRequest={addRequest} />
+    <nav className="mobile-nav" aria-label="Mobile navigation"><a className="mobile-nav-item selected" href="#home"><span>⌂</span>Home</a><a className="mobile-nav-item" href="#activity"><span>↔</span>Activity</a><button className="mobile-send" onClick={() => openComposer()} aria-label="Pay or request money"><span>↗</span><small>Pay</small></button><a className="mobile-nav-item" href="#cards"><span>▤</span>Cards</a><a className="mobile-nav-item" href="#profile"><span>◉</span>Profile</a></nav>
+    <AmountComposer open={composerOpen} onClose={() => { setComposerOpen(false); setQuickRecipient(null); }} onContinue={continueFromComposer} onScan={() => notify('QR scanning will be connected later.')} />
+    <SendModal open={sendOpen} onClose={() => { setSendOpen(false); setQuickRecipient(null); }} balance={balance} onSend={send} initialAmount={flowAmount} initialRecipient={quickRecipient} />
+    <RequestModal open={requestOpen} onClose={() => { setRequestOpen(false); setQuickRecipient(null); }} onCreateRequest={addRequest} initialAmount={flowAmount} initialRecipient={quickRecipient} />
     <TransactionDetailsModal transaction={selectedTransaction} onClose={() => setSelectedTransaction(null)} />
     {toast && <div className="toast show" role="status">{toast}</div>}
   </div>;

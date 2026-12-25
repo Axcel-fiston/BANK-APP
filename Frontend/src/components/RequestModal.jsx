@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { contacts, formatBif } from '../data.js';
 
-export default function RequestModal({ open, onClose, onCreateRequest }) {
+export default function RequestModal({ open, onClose, onCreateRequest, initialAmount, initialRecipient }) {
   const [step, setStep] = useState('recipient');
   const [recipient, setRecipient] = useState(null);
   const [phone, setPhone] = useState('');
@@ -9,6 +9,17 @@ export default function RequestModal({ open, onClose, onCreateRequest }) {
   const [note, setNote] = useState('');
   const [requestId, setRequestId] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setAmount(initialAmount ? String(initialAmount) : '');
+    setRecipient(initialRecipient || null);
+    setPhone(initialRecipient?.phone || '');
+    setStep(initialRecipient ? 'details' : 'recipient');
+    setNote('');
+    setRequestId('');
+    setCopyMessage('');
+  }, [open, initialAmount, initialRecipient]);
 
   if (!open) return null;
 
@@ -68,7 +79,7 @@ export default function RequestModal({ open, onClose, onCreateRequest }) {
       {step !== 'success' && <div className="modal-progress">{[0, 1, 2].map(index => <span key={index} className={`progress-step${index === currentStep ? ' current' : ''}${index < currentStep ? ' complete' : ''}`} />)}</div>}
 
       {step === 'recipient' && <div className="modal-view active">
-        <span className="eyebrow">REQUEST MONEY · STEP 1 OF 3</span>
+        <span className="eyebrow">REQUEST MONEY · CHOOSE PERSON</span>
         <h2 id="request-title">Who do you<br />want to ask?</h2>
         <p className="modal-subtitle">Choose someone you know or enter their number.</p>
         <label className="field-label" htmlFor="request-phone">Recipient phone number</label>
@@ -78,7 +89,7 @@ export default function RequestModal({ open, onClose, onCreateRequest }) {
       </div>}
 
       {step === 'details' && <div className="modal-view active">
-        <span className="eyebrow">REQUEST MONEY · STEP 2 OF 3</span>
+        <span className="eyebrow">REQUEST MONEY · DETAILS</span>
         <h2>How much do<br />you need?</h2>
         <div className="selected-recipient"><span className={`person-avatar selected-avatar ${recipient?.color || ''}`}>{recipient?.name?.[0] || '?'}</span><span><strong>{recipient?.name}</strong><small>{recipient?.phone}</small></span><button onClick={() => setStep('recipient')}>Change</button></div>
         <label className="field-label" htmlFor="request-amount">Amount</label>
@@ -89,7 +100,7 @@ export default function RequestModal({ open, onClose, onCreateRequest }) {
       </div>}
 
       {step === 'review' && <div className="modal-view active">
-        <span className="eyebrow">REQUEST MONEY · STEP 3 OF 3</span>
+        <span className="eyebrow">REQUEST MONEY · REVIEW</span>
         <h2>Check your<br />request.</h2>
         <div className="review-recipient"><span className={`person-avatar selected-avatar ${recipient?.color || ''}`}>{recipient?.name?.[0] || '?'}</span><span><small>You’re requesting from</small><strong>{recipient?.name}</strong><small>{recipient?.phone}</small></span></div>
         <div className="review-box"><div><span>Amount requested</span><strong>{formatBif(amountNumber)}</strong></div>{note && <div><span>Note</span><strong className="request-review-note">{note}</strong></div>}</div>
