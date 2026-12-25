@@ -16,7 +16,7 @@ export default function AmountComposer({ open, onClose, onContinue, onScan }) {
     onContinue(mode, amountNumber);
   };
 
-  return <div className="modal-backdrop open" aria-hidden="false" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return <div className="modal-backdrop composer-backdrop open" aria-hidden="false" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="send-modal amount-composer" role="dialog" aria-modal="true" aria-labelledby="composer-title">
       <button className="modal-close" aria-label="Close payment composer" onClick={onClose}>×</button>
       <button className="qr-scan-button" onClick={onScan}><span>▦</span> Scan QR</button>
