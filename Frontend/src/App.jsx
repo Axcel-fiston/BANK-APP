@@ -136,6 +136,7 @@ function SendModal({ open, onClose, balance, onSend, initialAmount, initialRecip
 export default function App() {
   const [balance, setBalance] = useState(248500);
   const [balanceHidden, setBalanceHidden] = useState(false);
+  const [activeNav, setActiveNav] = useState('home');
   const [composerOpen, setComposerOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -164,8 +165,17 @@ export default function App() {
   };
 
   const openComposer = (recipient = null) => {
+    setActiveNav('pay');
     setQuickRecipient(recipient);
     setComposerOpen(true);
+  };
+
+  const closePaymentFlow = () => {
+    setComposerOpen(false);
+    setSendOpen(false);
+    setRequestOpen(false);
+    setQuickRecipient(null);
+    setActiveNav('home');
   };
 
   const continueFromComposer = (mode, amount) => {
@@ -197,10 +207,15 @@ export default function App() {
         </aside>
       </div>
     </main>
-    <nav className="mobile-nav" aria-label="Mobile navigation"><a className="mobile-nav-item selected" href="#home"><span>⌂</span>Home</a><a className="mobile-nav-item" href="#activity"><span>↔</span>Activity</a><button className="mobile-send" onClick={() => openComposer()} aria-label="Pay or request money"><span>↗</span><small>Pay</small></button><a className="mobile-nav-item" href="#cards"><span>▤</span>Cards</a><a className="mobile-nav-item" href="#profile"><span>◉</span>Profile</a></nav>
-    <AmountComposer open={composerOpen} onClose={() => { setComposerOpen(false); setQuickRecipient(null); }} onContinue={continueFromComposer} onScan={() => notify('QR scanning will be connected later.')} />
-    <SendModal open={sendOpen} onClose={() => { setSendOpen(false); setQuickRecipient(null); }} balance={balance} onSend={send} initialAmount={flowAmount} initialRecipient={quickRecipient} />
-    <RequestModal open={requestOpen} onClose={() => { setRequestOpen(false); setQuickRecipient(null); }} onCreateRequest={addRequest} initialAmount={flowAmount} initialRecipient={quickRecipient} />
+    <nav className="mobile-nav" aria-label="Main navigation">
+      <span className={`nav-active-bubble ${activeNav}`} aria-hidden="true" />
+      <a className={`mobile-nav-item${activeNav === 'home' ? ' selected' : ''}`} href="#home" aria-label="Home" aria-current={activeNav === 'home' ? 'page' : undefined} onClick={closePaymentFlow}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z" /></svg></a>
+      <button className="mobile-send" onClick={() => openComposer()} aria-label="Pay or request money" aria-current={activeNav === 'pay' ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg></button>
+      <a className={`mobile-nav-item${activeNav === 'cards' ? ' selected' : ''}`} href="#cards" aria-label="Cards" aria-current={activeNav === 'cards' ? 'page' : undefined} onClick={event => { event.preventDefault(); closePaymentFlow(); setActiveNav('cards'); notify('Cards are coming soon.'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3 10h18m-14 5h4" /></svg></a>
+    </nav>
+    <AmountComposer open={composerOpen} onClose={closePaymentFlow} onContinue={continueFromComposer} onScan={() => notify('QR scanning will be connected later.')} />
+    <SendModal open={sendOpen} onClose={closePaymentFlow} balance={balance} onSend={send} initialAmount={flowAmount} initialRecipient={quickRecipient} />
+    <RequestModal open={requestOpen} onClose={closePaymentFlow} onCreateRequest={addRequest} initialAmount={flowAmount} initialRecipient={quickRecipient} />
     <TransactionDetailsModal transaction={selectedTransaction} onClose={() => setSelectedTransaction(null)} />
     {toast && <div className="toast show" role="status">{toast}</div>}
   </div>;
