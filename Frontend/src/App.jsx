@@ -2,13 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import AmountComposer from './components/AmountComposer.jsx';
 import RequestModal from './components/RequestModal.jsx';
 import TransactionDetailsModal from './components/TransactionDetailsModal.jsx';
+import HomePage from './pages/HomePage.jsx';
+import AnalyticsPage from './pages/AnalyticsPage.jsx';
 import { contacts, formatBif as bif } from './data.js';
 
 const initialActivity = [
   { reference: 'MBI-250512', kind: 'payment', name: 'Maison du Café', initials: 'M', color: 'shop-avatar', date: 'Today · 10:42 AM', status: 'Completed', amount: -12000, fee: 0, detail: 'Card payment' },
   { reference: 'MBI-250511', kind: 'received', name: 'Jean-Claude N.', initials: 'J', color: 'friend-avatar', date: 'Today · 9:18 AM', status: 'Completed', amount: 35000, fee: 0, detail: 'Money received' },
   { reference: 'MBI-250510', kind: 'payment', name: 'REGIDESO', initials: '⚡', color: 'bill-avatar', date: 'Yesterday · 4:06 PM', status: 'Completed', amount: -28500, fee: 0, detail: 'Bill payment' },
-  { reference: 'MBI-250509', kind: 'send', name: 'Francine M.', initials: 'F', color: 'friend-avatar soft', date: 'May 10 · 12:31 PM', status: 'Completed', amount: -8000, fee: 500, detail: 'Money sent' },
+  { reference: 'MBI-250509', kind: 'send', name: 'Francine M.', initials: 'F', color: 'friend-avatar soft', date: 'Earlier this month', status: 'Completed', amount: -8000, fee: 500, detail: 'Money sent' },
 ];
 
 const today = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).toUpperCase();
@@ -32,20 +34,6 @@ function Sidebar() {
       <div className="side-profile"><div className="avatar avatar-you">A</div><div><strong>Aline N.</strong><small>Personal account</small></div><span className="more">···</span></div>
     </div>
   </aside>;
-}
-
-function Activity({ items, onSelect }) {
-  const [showAll, setShowAll] = useState(false);
-  const visibleItems = showAll ? items : items.slice(0, 4);
-
-  return <section className="activity-section" id="activity">
-    <div className="section-heading"><div><span className="eyebrow">YOUR MONEY AT A GLANCE</span><h2>{showAll ? 'All activity' : 'Recent activity'}</h2></div><button className="text-button" onClick={() => setShowAll(value => !value)} aria-expanded={showAll}>{showAll ? 'Show recent' : 'See all'} <span>↗</span></button></div>
-    <div className="activity-list">{visibleItems.map(item => <button className="transaction" type="button" key={item.reference} onClick={() => onSelect(item)} aria-label={`View ${item.detail.toLowerCase()} details for ${item.name}`}>
-      <span className={`transaction-avatar ${item.color}`}>{item.initials}</span>
-      <span className="transaction-copy"><strong>{item.name}</strong><span>{item.date} <i className={`status-pill ${item.kind === 'request' ? 'requested' : 'done'}`}>{item.status}</i></span></span>
-      <span className="transaction-amount"><strong className={item.kind === 'request' ? 'request-amount' : item.amount > 0 ? 'positive' : ''}>{item.kind === 'request' ? bif(item.amount) : `${item.amount > 0 ? '+ ' : '− '}${bif(Math.abs(item.amount))}`}</strong><span>{item.detail}</span></span>
-    </button>)}</div>
-  </section>;
 }
 
 function SendModal({ open, onClose, balance, onSend, initialAmount, initialRecipient }) {
@@ -137,6 +125,7 @@ export default function App() {
   const [balance, setBalance] = useState(248500);
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [activeNav, setActiveNav] = useState('home');
+  const [analyticsPeriod, setAnalyticsPeriod] = useState('week');
   const [composerOpen, setComposerOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -190,28 +179,18 @@ export default function App() {
     }
   };
 
+
   return <div className="app-shell">
     <Sidebar />
     <main className="main-content" id="home">
       <header className="topbar"><Brand mobile /><div className="greeting"><span className="eyebrow">{today}</span><h1>Good morning, Aline <span className="wave">✳</span></h1></div><div className="top-actions"><button className="desktop-pay-trigger" onClick={() => openComposer()}>Pay or request <span>↗</span></button><button className="icon-button notification" aria-label="Notifications" onClick={() => notify('You’re all caught up.')}>♧<i /></button><button className="avatar avatar-you top-avatar" aria-label="Your profile">A</button></div></header>
-      <div className="dashboard-grid">
-        <section className="primary-column">
-          <section className="balance-card" aria-label="Account balance"><div className="balance-top"><div><span className="card-label">YOUR TOTAL BALANCE</span><button className="eye-button" onClick={() => setBalanceHidden(hidden => !hidden)} aria-label={balanceHidden ? 'Show balance' : 'Hide balance'}>◉</button></div><span className="balance-menu">···</span></div><div className="balance-amount"><span>{balanceHidden ? '••••••' : new Intl.NumberFormat('en-US').format(balance)}</span><span className="currency">BIF</span></div><div className="balance-foot"><span className="balance-note"><span className="live-dot" /> Available to use</span><button className="card-change add-money-link" onClick={() => notify('Add money will be set up with a payment partner.')}>＋ &nbsp;Add money</button></div><div className="card-decoration deco-one" /><div className="card-decoration deco-two" /></section>
-          <Activity items={activity} onSelect={setSelectedTransaction} />
-        </section>
-        <aside className="right-column">
-          <section className="people-card"><div className="section-heading compact"><div><span className="eyebrow">YOUR PEOPLE</span><h2>Send again</h2></div><button className="round-add" aria-label="Pay or request from a contact" onClick={() => openComposer()}>＋</button></div><div className="people-row">{contacts.map(person => <button className="person" key={person.phone} onClick={() => openComposer(person)}><span className={`person-avatar ${person.color}`}>{person.name[0]}</span><span>{person.short}</span></button>)}</div></section>
-          <section className="tip-card"><div className="tip-top"><span className="tip-spark">✳</span><span>GOOD TO KNOW</span></div><h3>Always check<br />who you’re paying.</h3><p>We’ll show the recipient’s name before you confirm a transfer.</p><button className="tip-link" onClick={() => notify('Always review the recipient and amount before confirming.')}>Got it <span>↗</span></button><div className="tip-shape" /></section>
-          <section className="upcoming-card"><div className="section-heading compact"><div><span className="eyebrow">COMING UP</span><h2>Stay on top of it</h2></div><span className="calendar-icon">▦</span></div><div className="upcoming-item"><span className="upcoming-symbol">⌂</span><div><strong>Rent reminder</strong><span>Set a reminder for next month</span></div><button className="mini-arrow" onClick={() => notify('Reminders are coming soon.')} aria-label="Set rent reminder">↗</button></div></section>
-          <div className="prototype-note"><span className="prototype-dot" /> Prototype · payments are simulated</div>
-        </aside>
-      </div>
+      {activeNav === 'analytics' ? <AnalyticsPage activity={activity} period={analyticsPeriod} onPeriodChange={setAnalyticsPeriod} /> : <HomePage balance={balance} balanceHidden={balanceHidden} onToggleBalance={() => setBalanceHidden(hidden => !hidden)} activity={activity} onSelectTransaction={setSelectedTransaction} contacts={contacts} onPay={openComposer} onNotify={notify} />}
     </main>
     <nav className="mobile-nav" aria-label="Main navigation">
       <span className={`nav-active-bubble ${activeNav}`} aria-hidden="true" />
       <a className={`mobile-nav-item${activeNav === 'home' ? ' selected' : ''}`} href="#home" aria-label="Home" aria-current={activeNav === 'home' ? 'page' : undefined} onClick={closePaymentFlow}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z" /></svg></a>
       <button className="mobile-send" onClick={() => openComposer()} aria-label="Pay or request money" aria-current={activeNav === 'pay' ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg></button>
-      <a className={`mobile-nav-item${activeNav === 'cards' ? ' selected' : ''}`} href="#cards" aria-label="Cards" aria-current={activeNav === 'cards' ? 'page' : undefined} onClick={event => { event.preventDefault(); closePaymentFlow(); setActiveNav('cards'); notify('Cards are coming soon.'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3 10h18m-14 5h4" /></svg></a>
+      <a className={`mobile-nav-item${activeNav === 'analytics' ? ' selected' : ''}`} href="#analytics" aria-label="Analytics" aria-current={activeNav === 'analytics' ? 'page' : undefined} onClick={event => { event.preventDefault(); closePaymentFlow(); setActiveNav('analytics'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7" /></svg></a>
     </nav>
     <AmountComposer open={composerOpen} onClose={closePaymentFlow} onContinue={continueFromComposer} onScan={() => notify('QR scanning will be connected later.')} />
     <SendModal open={sendOpen} onClose={closePaymentFlow} balance={balance} onSend={send} initialAmount={flowAmount} initialRecipient={quickRecipient} />
