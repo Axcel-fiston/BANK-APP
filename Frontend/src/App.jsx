@@ -4,13 +4,14 @@ import RequestModal from './components/RequestModal.jsx';
 import TransactionDetailsModal from './components/TransactionDetailsModal.jsx';
 import HomePage from './pages/HomePage.jsx';
 import AnalyticsPage from './pages/AnalyticsPage.jsx';
+import AnalyticsRouter from './pages/AnalyticsRouter.jsx';
 import { contacts, formatBif as bif } from './data.js';
 
 const initialActivity = [
-  { reference: 'MBI-250512', kind: 'payment', name: 'Maison du Café', initials: 'M', color: 'shop-avatar', date: 'Today · 10:42 AM', status: 'Completed', amount: -12000, fee: 0, detail: 'Card payment' },
-  { reference: 'MBI-250511', kind: 'received', name: 'Jean-Claude N.', initials: 'J', color: 'friend-avatar', date: 'Today · 9:18 AM', status: 'Completed', amount: 35000, fee: 0, detail: 'Money received' },
-  { reference: 'MBI-250510', kind: 'payment', name: 'REGIDESO', initials: '⚡', color: 'bill-avatar', date: 'Yesterday · 4:06 PM', status: 'Completed', amount: -28500, fee: 0, detail: 'Bill payment' },
-  { reference: 'MBI-250509', kind: 'send', name: 'Francine M.', initials: 'F', color: 'friend-avatar soft', date: 'Earlier this month', status: 'Completed', amount: -8000, fee: 500, detail: 'Money sent' },
+  { reference: 'MBI-250512', kind: 'payment', name: 'Maison du Café', initials: 'M', color: 'shop-avatar', date: 'Today · 10:42 AM', createdAt: new Date().toISOString(), status: 'Completed', amount: -12000, fee: 0, detail: 'Card payment' },
+  { reference: 'MBI-250511', kind: 'received', name: 'Jean-Claude N.', initials: 'J', color: 'friend-avatar', date: 'Today · 9:18 AM', createdAt: new Date(Date.now() - 3600000).toISOString(), status: 'Completed', amount: 35000, fee: 0, detail: 'Money received' },
+  { reference: 'MBI-250510', kind: 'payment', name: 'REGIDESO', initials: '⚡', color: 'bill-avatar', date: 'Yesterday · 4:06 PM', createdAt: new Date(Date.now() - 86400000).toISOString(), status: 'Completed', amount: -28500, fee: 0, detail: 'Bill payment' },
+  { reference: 'MBI-250509', kind: 'send', name: 'Francine M.', initials: 'F', color: 'friend-avatar soft', date: 'Earlier this month', createdAt: new Date(Date.now() - 10 * 86400000).toISOString(), status: 'Completed', amount: -8000, fee: 500, detail: 'Money sent' },
 ];
 
 const today = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).toUpperCase();
@@ -125,7 +126,9 @@ export default function App() {
   const [balance, setBalance] = useState(248500);
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [activeNav, setActiveNav] = useState('home');
-  const [analyticsPeriod, setAnalyticsPeriod] = useState('week');
+  const [analyticsMonth, setAnalyticsMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [analyticsDetail, setAnalyticsDetail] = useState(null);
+  const [monthlyBudget, setMonthlyBudget] = useState(() => Number(window.localStorage.getItem('mobi-monthly-budget')) || null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -146,11 +149,11 @@ export default function App() {
 
   const send = ({ recipient, amount, fee, reference }) => {
     setBalance(current => current - amount - fee);
-    setActivity(current => [{ reference, kind: 'send', name: recipient.name, initials: recipient.name[0], color: recipient.color || 'friend-avatar', date: 'Just now', status: 'Completed', amount: -amount, fee, detail: 'Money sent' }, ...current]);
+    setActivity(current => [{ reference, kind: 'send', name: recipient.name, initials: recipient.name[0], color: recipient.color || 'friend-avatar', date: 'Just now', createdAt: new Date().toISOString(), status: 'Completed', amount: -amount, fee, detail: 'Money sent' }, ...current]);
   };
 
   const addRequest = ({ recipient, amount, note, reference }) => {
-    setActivity(current => [{ reference, kind: 'request', name: recipient.name, initials: recipient.name[0], color: recipient.color || 'friend-avatar', date: 'Just now', status: 'Request created', amount, fee: 0, note, detail: note || 'Money requested' }, ...current]);
+    setActivity(current => [{ reference, kind: 'request', name: recipient.name, initials: recipient.name[0], color: recipient.color || 'friend-avatar', date: 'Just now', createdAt: new Date().toISOString(), status: 'Request created', amount, fee: 0, note, detail: note || 'Money requested' }, ...current]);
   };
 
   const openComposer = (recipient = null) => {
@@ -183,14 +186,14 @@ export default function App() {
   return <div className="app-shell">
     <Sidebar />
     <main className="main-content" id="home">
-      <header className="topbar"><Brand mobile /><div className="greeting"><span className="eyebrow">{today}</span><h1>Good morning, Aline <span className="wave">✳</span></h1></div><div className="top-actions"><button className="desktop-pay-trigger" onClick={() => openComposer()}>Pay or request <span>↗</span></button><button className="icon-button notification" aria-label="Notifications" onClick={() => notify('You’re all caught up.')}>♧<i /></button><button className="avatar avatar-you top-avatar" aria-label="Your profile">A</button></div></header>
-      {activeNav === 'analytics' ? <AnalyticsPage activity={activity} period={analyticsPeriod} onPeriodChange={setAnalyticsPeriod} /> : <HomePage balance={balance} balanceHidden={balanceHidden} onToggleBalance={() => setBalanceHidden(hidden => !hidden)} activity={activity} onSelectTransaction={setSelectedTransaction} contacts={contacts} onPay={openComposer} onNotify={notify} />}
+      <header className={`topbar${activeNav === 'analytics' && analyticsDetail ? ' analytics-detail-topbar' : ''}`}><Brand mobile /><div className="greeting"><span className="eyebrow">{today}</span><h1>Good morning, Aline <span className="wave">✳</span></h1></div><div className="top-actions"><button className="desktop-pay-trigger" onClick={() => openComposer()}>Pay or request <span>↗</span></button><button className="icon-button notification" aria-label="Notifications" onClick={() => notify('You’re all caught up.')}>♧<i /></button><button className="avatar avatar-you top-avatar" aria-label="Your profile">A</button></div></header>
+      {activeNav === 'analytics' ? analyticsDetail ? <AnalyticsRouter detail={analyticsDetail} activity={activity} month={analyticsMonth} balance={balance} budget={monthlyBudget} onBack={() => setAnalyticsDetail(null)} onSaveBudget={value => { setMonthlyBudget(value); if (value) window.localStorage.setItem('mobi-monthly-budget', String(value)); else window.localStorage.removeItem('mobi-monthly-budget'); setAnalyticsDetail(null); }} /> : <AnalyticsPage activity={activity} month={analyticsMonth} onMonthChange={setAnalyticsMonth} balance={balance} budget={monthlyBudget} onOpenDetail={setAnalyticsDetail} /> : <HomePage balance={balance} balanceHidden={balanceHidden} onToggleBalance={() => setBalanceHidden(hidden => !hidden)} activity={activity} onSelectTransaction={setSelectedTransaction} contacts={contacts} onPay={openComposer} onNotify={notify} />}
     </main>
     <nav className="mobile-nav" aria-label="Main navigation">
       <span className={`nav-active-bubble ${activeNav}`} aria-hidden="true" />
       <a className={`mobile-nav-item${activeNav === 'home' ? ' selected' : ''}`} href="#home" aria-label="Home" aria-current={activeNav === 'home' ? 'page' : undefined} onClick={closePaymentFlow}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z" /></svg></a>
       <button className="mobile-send" onClick={() => openComposer()} aria-label="Pay or request money" aria-current={activeNav === 'pay' ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg></button>
-      <a className={`mobile-nav-item${activeNav === 'analytics' ? ' selected' : ''}`} href="#analytics" aria-label="Analytics" aria-current={activeNav === 'analytics' ? 'page' : undefined} onClick={event => { event.preventDefault(); closePaymentFlow(); setActiveNav('analytics'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7" /></svg></a>
+      <a className={`mobile-nav-item${activeNav === 'analytics' ? ' selected' : ''}`} href="#analytics" aria-label="Analytics" aria-current={activeNav === 'analytics' ? 'page' : undefined} onClick={event => { event.preventDefault(); closePaymentFlow(); setAnalyticsDetail(null); setActiveNav('analytics'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7" /></svg></a>
     </nav>
     <AmountComposer open={composerOpen} onClose={closePaymentFlow} onContinue={continueFromComposer} onScan={() => notify('QR scanning will be connected later.')} />
     <SendModal open={sendOpen} onClose={closePaymentFlow} balance={balance} onSend={send} initialAmount={flowAmount} initialRecipient={quickRecipient} />
